@@ -7,19 +7,19 @@
 {$DUCKDNS_DOMAIN} {
 	root * /srv
 
-	# One handle block (not two) so directives run in the literal order
-	# written, not Caddy's default priority order — reverse_proxy must be
-	# checked before try_files/file_server, or every /api/* request would
-	# get rewritten to /index.html before the proxy matcher ever saw it.
-	handle {
-		@apipath {
-			path /api/*
-		}
-
-		reverse_proxy @apipath app:8080 {
+	# Two sibling `handle` blocks, not one — these are mutually exclusive
+	# (like if/elseif), tried in written order, first match wins. That's
+	# what actually guarantees /api/* gets proxied before the catch-all
+	# SPA fallback ever runs, unlike directives sharing a single block
+	# (which still follow Caddy's default priority order regardless of
+	# where they're written).
+	handle /api/* {
+		reverse_proxy app:8080 {
 			flush_interval -1
 		}
+	}
 
+	handle {
 		try_files {path} /index.html
 		file_server
 	}
