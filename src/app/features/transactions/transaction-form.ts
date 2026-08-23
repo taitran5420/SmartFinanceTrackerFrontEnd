@@ -16,6 +16,7 @@ import {
   TransactionResponse,
   TransactionType,
 } from '../../core/models';
+import { randomUUID } from '../../shared/format/uuid';
 import { Modal } from '../../shared/ui/modal';
 
 /**
@@ -210,7 +211,7 @@ export class TransactionForm {
           transactionType: this.type(),
           categoryId: categoryId || undefined,
           note: note || undefined,
-          idempotencyKey: crypto.randomUUID(),
+          idempotencyKey: randomUUID(),
         })
         .subscribe(done);
     }
