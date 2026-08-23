@@ -1,0 +1,26 @@
+# {$DUCKDNS_DOMAIN} is read from the container's environment (set in
+# docker-compose.ec2.yml) rather than hardcoded here — same image works for
+# any domain, and this file doesn't need editing/rebuilding if the domain
+# ever changes. Using a real domain (not ":80" or "localhost") as the site
+# address is what tells Caddy to automatically obtain and renew a Let's
+# Encrypt cert for it — no separate certbot step, no manual cert files.
+{$DUCKDNS_DOMAIN} {
+	root * /srv
+
+	# One handle block (not two) so directives run in the literal order
+	# written, not Caddy's default priority order — reverse_proxy must be
+	# checked before try_files/file_server, or every /api/* request would
+	# get rewritten to /index.html before the proxy matcher ever saw it.
+	handle {
+		@apipath {
+			path /api/*
+		}
+
+		reverse_proxy @apipath app:8080 {
+			flush_interval -1
+		}
+
+		try_files {path} /index.html
+		file_server
+	}
+}
