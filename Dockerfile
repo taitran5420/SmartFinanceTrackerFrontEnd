@@ -11,10 +11,13 @@ COPY . .
 RUN npm run build
 
 # ---- Runtime stage ----
-FROM nginx:alpine
+# Caddy instead of Nginx: it serves static files, reverse-proxies /api/, AND
+# auto-manages Let's Encrypt HTTPS certs itself — one process doing what
+# previously needed Nginx + a separate certbot setup. Base image's default
+# CMD already runs `caddy run --config /etc/caddy/Caddyfile`.
+FROM caddy:2-alpine
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist/smart-finance-tracker/browser /usr/share/nginx/html
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /app/dist/smart-finance-tracker/browser /srv
 
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+EXPOSE 80 443
