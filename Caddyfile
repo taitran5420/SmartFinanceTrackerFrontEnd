@@ -1,0 +1,36 @@
+# {$DUCKDNS_DOMAIN} is read from the container's environment (set in
+# docker-compose.ec2.yml) rather than hardcoded here — same image works for
+# any domain, and this file doesn't need editing/rebuilding if the domain
+# ever changes. Using a real domain (not ":80" or "localhost") as the site
+# address is what tells Caddy to automatically obtain and renew a Let's
+# Encrypt cert for it — no separate certbot step, no manual cert files.
+{$DUCKDNS_DOMAIN} {
+	root * /srv
+
+	# Two sibling `handle` blocks, not one — these are mutually exclusive
+	# (like if/elseif), tried in written order, first match wins. That's
+	# what actually guarantees /api/* gets proxied before the catch-all
+	# SPA fallback ever runs, unlike directives sharing a single block
+	# (which still follow Caddy's default priority order regardless of
+	# where they're written).
+	handle /api/* {
+		reverse_proxy app:8080 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# Separate site block on its own DuckDNS subdomain (not a subpath of the
+# domain above) — avoids Grafana's own subpath-serving config entirely, and
+# gets its own independently-managed Let's Encrypt cert via Caddy's automatic
+# HTTPS, same as the block above. Reverse-proxies straight to the grafana
+# container over the internal Compose network; Grafana itself has no host
+# port published (see docker-compose.ec2.yml), so this is its only entry point.
+{$GRAFANA_DUCKDNS_DOMAIN} {
+	reverse_proxy grafana:3000
+}
