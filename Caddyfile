@@ -24,3 +24,13 @@
 		file_server
 	}
 }
+
+# Separate site block on its own DuckDNS subdomain (not a subpath of the
+# domain above) — avoids Grafana's own subpath-serving config entirely, and
+# gets its own independently-managed Let's Encrypt cert via Caddy's automatic
+# HTTPS, same as the block above. Reverse-proxies straight to the grafana
+# container over the internal Compose network; Grafana itself has no host
+# port published (see docker-compose.ec2.yml), so this is its only entry point.
+{$GRAFANA_DUCKDNS_DOMAIN} {
+	reverse_proxy grafana:3000
+}
